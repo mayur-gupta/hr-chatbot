@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { UnauthorizedError, fetchInfo, streamChat, type ChatState, type Info, type Source, type User } from "./api";
+import { UnauthorizedError, apiUnreachableMessage, fetchInfo, streamChat, type ChatState, type Info, type Source, type User } from "./api";
 import { Markdown } from "./Markdown";
 
 interface Message {
@@ -59,7 +59,7 @@ export function App({ user, onSignOut, onSessionExpired }: AppProps) {
       .then(setInfo)
       .catch((err) => {
         if (err instanceof UnauthorizedError) return onSessionExpired();
-        setInfo({ ok: false, error: "Can't reach the API server. Start it with `npm run server`.", countries: [] });
+        setInfo({ ok: false, error: apiUnreachableMessage(), countries: [] });
       });
   }, [onSessionExpired]);
 

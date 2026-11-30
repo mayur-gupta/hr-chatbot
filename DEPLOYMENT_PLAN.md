@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | **Repo** | `mayur-gupta/hr-chatbot` (`main`) |
-| **Status** | Code done and tested locally. Accounts, keys and the first deploy still to do (§10) |
+| **Status** | Production live at `https://hr-chatbot-lyart.vercel.app` (2026-11-28; public smoke checks pass). Vectors still loading (§9), Preview secrets and GitHub setup to do (§10) |
 | **Date** | 2026-11-19 (vector store moved to Supabase pgvector on 2026-11-25; vectors loaded on every production deploy since 2026-11-27) |
 | **Scope** | Run the RAG chat app (React UI, chat API, Google sign-in) on Vercel for **$0/month**, with a GitHub Actions pipeline that tests, previews and ships every change |
 | **Use** | Personal, learning or portfolio project. See D4 before any commercial or real-employee use |
@@ -55,7 +55,7 @@ Running cost: **$0/month.** The trade-offs are rate limits, non-commercial use o
 | D2 | Embeddings | **`gemini-embedding-001` at 768 dimensions**, no task prefixes | Keep local nomic (no free host) | Free on the same key. Requires a one-time re-embed of the corpus: about 8 days on the free tier, which allows 1,000 embeddings a day (§9) |
 | D3 | Vector store | **Supabase pgvector, free tier** (`kalvora-hr`, ap-south-1). HNSW cosine index; `match_kalvora_chunks()` does top-k with an optional country filter (iterative scan, so filtered searches still return k rows). RLS on with no policies; only the server's secret key can read | File index in the repo (still available as `VECTOR_STORE=file`); Chroma Cloud (credits, then paid) | A real database for $0. Float vectors (~23 MB), text and the HNSW index come to well under 100 MB of the 500 MB free tier. Re-ingesting no longer means committing 13 MB, and the function bundle drops from ~17 MB to 3.5 MB. Cost: one network hop per query (kept short by `bom1`), and free projects pause after a week without use (§13) |
 | D4 | Vercel plan | **Hobby** | Pro (~$20/month) | Free. **Hobby is for non-commercial use only.** Use by a real company means Pro (and D1 moves to a paid, no-training tier) |
-| D5 | Who can sign in | **`ALLOWED_EMAILS=<your accounts>`** (or `ALLOWED_DOMAINS`) | Any Google account | Otherwise anyone with a Google account can use up the free model quota |
+| D5 | Who can sign in | **Any verified Google account** (owner's choice, 2026-11-28): `ALLOWED_EMAILS` and `ALLOWED_DOMAINS` unset, and the OAuth consent screen published "In production" (External; basic scopes, so no Google verification) | An allowlist (`ALLOWED_EMAILS` / `ALLOWED_DOMAINS`) | Open access. The cost: anyone who finds the URL can use up the shared free quotas (1,000 embeddings a day, plus the chat model's limit). To restrict later, set either variable in Vercel and redeploy |
 | D6 | Production approval | **Required reviewer on the GitHub `production` environment**, if available | Auto-deploy on merge | Free on public repos. Private repos on GitHub Free don't get environment reviewers; there, branch protection (PR + passing CI) is the gate |
 | D7 | Ingestion | **On every production deploy**, from `corpus/` in the repo: `npm run ingest -- --prune`, then `npm run smoke`, before the code ships. Manual runs (§9) still work | Manual only, from a developer machine; corpus in a private Supabase Storage bucket | The deployed vectors always match the committed policies, and a policy change is an ordinary PR. Content hashes make an unchanged deploy cost no embedding calls; `--prune` deletes removed policies. A failed load or smoke check stops the deploy. Previews share the database, so they read the production vectors and never load them. The corpus is synthetic, so a public repo is fine |
 
@@ -154,6 +154,7 @@ What CI builds is exactly what runs, and Vercel never compiles anything.
 | C13 | Supabase pgvector store (`VECTOR_STORE=supabase`, default on Vercel): schema migration, search function, incremental upserts, stale deletes, model check at start-up. The function region is set to `VERCEL_FUNCTION_REGION` (default `bom1`). The index is bundled only with `BUNDLE_INDEX=1`. `retrieval-smoke` now checks Supabase twice a week | `supabase/migrations/`, `src/supabaseStore.ts`, `src/vectorStore.ts`, `src/config.ts`, `scripts/build-vercel.mjs`, `.github/workflows/retrieval-smoke.yml`, `test/supabaseStore.test.ts` |
 | C14 | Vectors loaded on every production deploy (D7): corpus committed in `corpus/` (default `CORPUS_DIR`), `ingest --prune` (refused with `--country`/`--limit`, skipped if a document fails to parse), load + retrieval smoke before `vercel deploy`, and a manual *Run workflow* with `reset_vectors` for model changes | `corpus/`, `src/pipeline.ts`, `src/vectorStore.ts`, `src/supabaseStore.ts`, `src/fileIndex.ts`, `src/store.ts`, `.github/workflows/pipeline.yml` |
 | C15 | Query prefix taken from the store (Supabase meta, file index), not `QUERY_PREFIX`: an unset prefix on Vercel would otherwise fall back to nomic's `search_query: ` and quietly hurt retrieval. Supabase ingestion refuses a prefix change without `--reset` | `src/vectorStore.ts`, `src/supabaseStore.ts`, `src/embedder.ts`, `src/retriever.ts`, `test/fileIndex.test.ts` |
+| C17 | Deploy fixes from the first production deploy: `chromadb` stubbed in the function bundle, plus a build check that it imports only Node built-ins; a privacy page (`/privacy.html`, linked from the sign-in card) for the published consent screen; and a "server isn't responding" message instead of the local-dev hint when deployed | `scripts/build-vercel.mjs`, `web/public/privacy.html`, `web/src/Login.tsx`, `web/src/api.ts`, `web/src/App.tsx`, `web/src/Root.tsx`, `web/src/styles.css` |
 | C16 | `ingest --max-embed N` embeds at most N chunks per run, leaving the rest for the next. The production load uses 950, so a deploy never uses up the free tier's 1,000 embeddings a day, which the live app needs for questions | `src/pipeline.ts`, `.github/workflows/pipeline.yml` |
 
 ---
@@ -204,6 +205,18 @@ Google needs exact JavaScript origins; wildcards aren't allowed. So:
 - Create one for preview, with `https://<STAGING_HOST>` and the localhost origins.
 - CI points the stable `STAGING_HOST` alias at each new PR build.
 
+**As set up (2026-11-28),** in the Google Cloud project "Default Gemini Project" (the Gemini key's project), Google Auth Platform:
+
+| Item | Value |
+|---|---|
+| Consent screen | "Kalvora HR Assistant", External, **In production**. Home page `https://hr-chatbot-lyart.vercel.app`, privacy policy `/privacy.html` ([web/public/privacy.html](web/public/privacy.html)) |
+| `PRODUCTION_HOST` | `hr-chatbot-lyart.vercel.app` (Vercel's production domain: `hr-chatbot.vercel.app` was taken) |
+| `STAGING_HOST` | `hr-chatbot-staging.vercel.app` (alias claimed by this project) |
+| Client "hr-chatbot production" | origin `https://hr-chatbot-lyart.vercel.app` → Vercel Production `GOOGLE_CLIENT_ID` |
+| Client "hr-chatbot preview" | origins `https://hr-chatbot-staging.vercel.app`, `http://localhost`, `:5173`, `:3001` → Vercel Preview and local `GOOGLE_CLIENT_ID` |
+
+The client secrets Google generates aren't used (ID-token popup flow) and aren't stored anywhere.
+
 ---
 
 ## 8. Environment variables
@@ -222,7 +235,7 @@ Google needs exact JavaScript origins; wildcards aren't allowed. So:
 | `TOP_K` | 6 | 6 | 6 | |
 | `GOOGLE_CLIENT_ID` | optional | preview client | prod client | §7.4 |
 | `SESSION_SECRET` | 32+ chars | random, preview-only | random, prod-only | Sensitive |
-| `ALLOWED_EMAILS` / `ALLOWED_DOMAINS` | – | your accounts + `SMOKE_EMAIL` | your accounts | D5 |
+| `ALLOWED_EMAILS` / `ALLOWED_DOMAINS` | – | not set | not set | D5: any Google account. Set one to restrict |
 | `SESSION_TTL_HOURS` | 168 | 24 | 168 | |
 | `CORPUS_DIR`, `EMBED_DELAY_MS` | ingestion only (`CORPUS_DIR` defaults to `corpus/`) | – | – | The production vector load in CI uses `corpus/` and `EMBED_DELAY_MS=1000` |
 
@@ -312,10 +325,10 @@ New Supabase project: apply [supabase/migrations](supabase/migrations) first (SQ
 
 - **Gemini model ids and limits.** Partly verified on 2026-11-27: `gemini-embedding-001` is limited to 1,000 requests a day on the free tier (each chunk counts), and `gemini-3.5-flash-lite` answers. Check the chat model's daily limit in AI Studio (https://ai.dev/rate-limit) before inviting users.
 - **Gemini embedding dimensions.** Check that `dimensions` (768) is honoured through the OpenAI-compatible endpoint. Ingestion refuses anything but 768, because the Supabase column is `vector(768)`. If the endpoint ignores it, change the column size in a new migration and in `SCHEMA_DIM` (HNSW supports up to 2,000 dimensions).
-- **Function region.** Check that the `regions: ["bom1"]` setting in `.vc-config.json` is honoured with `--prebuilt` (the deployment's function details should show `bom1`). If it isn't, set the region in the Vercel project settings.
+- **Function region.** Verified 2026-11-28: `vercel inspect` shows `λ api/index [bom1]`.
 - **Vercel deploy details.**
-  - Check that `vercel deploy --prebuilt` accepts output written without `vercel build` (no `builds.json`), including with `--prod`.
-  - Check that the `nodejs24.x` runtime name is accepted.
+  - Verified 2026-11-28: `vercel deploy --prebuilt` (with and without `--prod`) accepts output written without `vercel build`, and the `nodejs24.x` runtime is accepted.
+  - Found on the first deploy: the bundle crashed every request with `ERR_MODULE_NOT_FOUND: chromadb`. esbuild had hoisted the "external" chromadb import out of the lazily loaded Chroma store. Fixed by resolving `chromadb` to a stub in [scripts/build-vercel.mjs](scripts/build-vercel.mjs), which now also fails the build if the bundle imports any package that isn't shipped (C17).
   - Check the `vercel rollback` syntax for the pinned CLI (65.11.0).
 - **Hobby features.** Check that Deployment Protection and the automation bypass secret are available on Hobby.
 

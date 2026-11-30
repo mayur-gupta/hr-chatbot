@@ -39,6 +39,24 @@ for (const [p, hint] of [
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(webDist, path.join(out, "static"), { recursive: true });
 
+// The deployed app never uses Chroma (VECTOR_STORE=supabase or file), and chromadb isn't shipped.
+// Marking it external doesn't work: esbuild inlines the lazily imported src/store.ts into this one
+// file and hoists `import { ChromaClient } from "chromadb"` to the top, so every cold start crashed
+// with ERR_MODULE_NOT_FOUND. Resolve it to a stub that only fails if Chroma is actually selected.
+const chromaStub = {
+  name: "chromadb-stub",
+  setup(b) {
+    b.onResolve({ filter: /^chromadb$/ }, () => ({ path: "chromadb", namespace: "chromadb-stub" }));
+    b.onLoad({ filter: /.*/, namespace: "chromadb-stub" }, () => ({
+      loader: "js",
+      contents:
+        "export class ChromaClient { constructor() { throw new Error(" +
+        JSON.stringify("Chroma isn't available in the deployed function. Use VECTOR_STORE=supabase (or file).") +
+        "); } }",
+    }));
+  },
+};
+
 // Bundle at src/app.mjs so PROJECT_ROOT (one level up from src/) is the function root.
 await build({
   entryPoints: [path.join(root, "src", "app.ts")],
@@ -47,13 +65,20 @@ await build({
   platform: "node",
   format: "esm",
   target: "node24",
-  // Only used with VECTOR_STORE=chroma (lazy import); the deployed app uses Supabase.
-  external: ["chromadb"],
+  plugins: [chromaStub],
   // Some CommonJS dependencies call require() for Node built-ins.
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   legalComments: "none",
   logLevel: "warning",
 });
+// The function ships no node_modules, so the bundle may only import Node built-ins.
+const bundled = fs.readFileSync(path.join(func, "src", "app.mjs"), "utf8");
+const unshipped = [...bundled.matchAll(/^import\s[^;]*?from\s*["']([^"'.][^"']*)["']/gm)]
+  .map((m) => m[1])
+  .filter((spec) => !spec.startsWith("node:"));
+if (unshipped.length) {
+  throw new Error(`The function bundle imports packages that aren't shipped with it: ${[...new Set(unshipped)].join(", ")}`);
+}
 if (bundleIndex) fs.cpSync(indexDir, path.join(func, "data", "index"), { recursive: true });
 fs.writeFileSync(path.join(func, "package.json"), JSON.stringify({ type: "module" }));
 fs.writeFileSync(

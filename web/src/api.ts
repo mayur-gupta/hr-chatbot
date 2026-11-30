@@ -1,5 +1,13 @@
 /** Client for the chat API in src/server.ts. */
 
+/** Shown when /api doesn't answer: a local-dev hint on localhost, a plain message when deployed. */
+export function apiUnreachableMessage(): string {
+  const local = ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
+  return local
+    ? "Can't reach the API server. Start it with `npm run server`."
+    : "The assistant's server isn't responding right now. Please try again in a few minutes.";
+}
+
 export type Turn = { role: "user" | "assistant"; content: string };
 
 export interface ChatState {

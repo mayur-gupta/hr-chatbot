@@ -332,5 +332,6 @@ button.cite:hover { filter: brightness(0.95); text-decoration: underline; }
 .login-notice { background: var(--accent-soft); color: var(--accent); border-radius: 8px; padding: 8px 12px; font-size: 0.85rem; width: 100%; }
 .gsi-slot { min-height: 44px; display: flex; justify-content: center; }
 .login-card .error { width: 100%; }
+.login-privacy { margin-top: 6px; font-size: 0.78rem; color: var(--muted); }
 .center-msg { min-height: 100%; display: grid; place-items: center; color: var(--muted); padding: 16px; text-align: center; }
 .error-text { color: var(--danger); }

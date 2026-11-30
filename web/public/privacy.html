@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Privacy – Kalvora HR Assistant</title>
+    <meta name="description" content="What the Kalvora HR Assistant does with your sign-in details and questions." />
+    <style>
+      :root {
+        --bg: #f6f5f1;
+        --surface: #ffffff;
+        --text: #1d1f1e;
+        --muted: #6b6f6c;
+        --border: #dedbd2;
+        --accent: #2f6b5e;
+        font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+        color: var(--text);
+        background: var(--bg);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #141716;
+          --surface: #1c201f;
+          --text: #e8eae8;
+          --muted: #9aa19d;
+          --border: #2f3533;
+          --accent: #6fbfa9;
+        }
+      }
+      body { margin: 0; padding: 32px 16px 48px; }
+      main {
+        max-width: 680px; margin: 0 auto; background: var(--surface);
+        border: 1px solid var(--border); border-radius: 16px; padding: 28px 28px 20px;
+      }
+      h1 { font-size: 1.5rem; margin: 0 0 4px; }
+      h2 { font-size: 1.05rem; margin: 26px 0 6px; }
+      p, li { margin: 0 0 10px; }
+      ul { padding-left: 20px; margin: 0 0 10px; }
+      a { color: var(--accent); }
+      .muted { color: var(--muted); font-size: 0.9rem; }
+      .back { display: inline-block; margin-bottom: 18px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <a class="back" href="/">← Back to the assistant</a>
+      <h1>Privacy</h1>
+      <p class="muted">Kalvora HR Assistant · last updated 28 November 2026</p>
+
+      <p>
+        Kalvora HR Assistant is a personal, non-commercial demo. It answers questions about the HR policies
+        of <strong>Kalvora Technologies, a fictional company</strong>, using a synthetic set of policy documents.
+        This page explains what happens to your information when you use it.
+      </p>
+
+      <h2>Signing in with Google</h2>
+      <ul>
+        <li>
+          When you sign in, Google sends the app your name, email address, profile picture and Google account ID.
+          The app checks that your email address is verified, and it doesn't ask for any other Google data.
+        </li>
+        <li>
+          These details are kept only in a signed, <code>HttpOnly</code> session cookie in your browser, which
+          keeps you signed in for up to 7 days. Signing out deletes it. The app has no user database.
+        </li>
+        <li>
+          Each sign-in writes one line with your email address to the hosting provider's (Vercel) function logs,
+          which are kept for a limited time.
+        </li>
+      </ul>
+
+      <h2>Your questions</h2>
+      <ul>
+        <li>
+          To answer, the app sends your question, the last few turns of the conversation (so follow-up
+          questions make sense) and the policy excerpts it finds to the
+          <a href="https://ai.google.dev/gemini-api/terms">Google Gemini API</a>. The app uses Gemini's free tier,
+          and Google may use free-tier content to improve its products.
+          <strong>Don't enter personal, confidential or real employee information.</strong>
+        </li>
+        <li>
+          The app doesn't store your questions or its answers. The conversation exists only in your browser tab
+          and is gone when you reload or close it.
+        </li>
+        <li>
+          The policy search runs on a Supabase database that holds only the fictional policy documents, not your
+          questions or account details.
+        </li>
+      </ul>
+
+      <h2>Cookies and tracking</h2>
+      <p>
+        The only cookie the app sets is the session cookie described above. There are no ads, analytics or
+        tracking cookies. Google's sign-in button is loaded from Google and is covered by
+        <a href="https://policies.google.com/privacy">Google's Privacy Policy</a>.
+      </p>
+
+      <h2>Questions or removal requests</h2>
+      <p>
+        The app keeps no account data beyond the session cookie and the short-lived sign-in log line, so there is
+        nothing else to delete. For questions, open an issue in the project's
+        <a href="https://github.com/mayur-gupta/hr-chatbot/issues">GitHub repository</a>.
+      </p>
+    </main>
+  </body>
+</html>
