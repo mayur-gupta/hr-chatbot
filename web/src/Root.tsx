@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { fetchAuthConfig, fetchMe, signOut, type User } from "./api";
+import { apiUnreachableMessage, fetchAuthConfig, fetchMe, signOut, type User } from "./api";
 import { App } from "./App";
 import { Login, disableGoogleAutoSelect } from "./Login";
 
@@ -24,7 +24,7 @@ export function Root() {
         else if (cfg.clientId) setAuth({ status: "signedOut", clientId: cfg.clientId });
         else setAuth({ status: "error", message: "Sign-in is required but the server has no Google client id." });
       } catch {
-        setAuth({ status: "error", message: "Can't reach the API server. Start it with `npm run server`." });
+        setAuth({ status: "error", message: apiUnreachableMessage() });
       }
     })();
   }, []);

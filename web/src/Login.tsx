@@ -96,6 +96,9 @@ export function Login({ clientId, notice, onSignedIn }: { clientId: string; noti
         <div className="gsi-slot" ref={buttonRef} aria-busy={busy} />
         {busy && <p className="login-sub">Signing you in…</p>}
         {error && <div className="error">{error}</div>}
+        <a className="login-privacy" href="/privacy.html">
+          Privacy
+        </a>
       </div>
     </div>
   );
