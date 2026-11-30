@@ -1,5 +1,5 @@
 /** Structural check of the local file index in data/index (skipped when absent, e.g. in CI; no network). */
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import { loadSettings } from "../src/config.js";
 import { FileIndex, indexExists } from "../src/fileIndex.js";
 import { COUNTRY_CODES } from "../src/retriever.js";
@@ -7,7 +7,12 @@ import { COUNTRY_CODES } from "../src/retriever.js";
 const dir = loadSettings({}).indexDir;
 
 describe.skipIf(!indexExists(dir))("local file vector index", () => {
-  const index = FileIndex.load(dir);
+  // Vitest runs a skipped suite's body while collecting tests, so load the index in a hook,
+  // which only runs when the suite isn't skipped.
+  let index: FileIndex;
+  beforeAll(() => {
+    index = FileIndex.load(dir);
+  });
 
   it("has every chunk, country and section", () => {
     expect(index.size).toBe(7500);
