@@ -52,7 +52,11 @@ jobs:
       - run: npm run build:vercel # writes .vercel/output (UI + bundled function; vectors live in Supabase)
       - run: npm i -g "$VERCEL_CLI"
       - id: deploy
-        run: echo "url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")" >> "$GITHUB_OUTPUT"
+        # Assign first: inside `echo "url=$(...)"` a failed deploy is masked by echo's exit status.
+        run: |
+          url=$(vercel deploy --prebuilt --token="${{ secrets.VERCEL_TOKEN }}")
+          if [ -z "$url" ]; then echo "::error::vercel deploy printed no deployment URL"; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - run: vercel alias set "${{ steps.deploy.outputs.url }}" "${{ vars.STAGING_HOST }}" --token="${{ secrets.VERCEL_TOKEN }}"
       - name: Smoke test (signed in, asks one question)
         run: node scripts/smoke-deploy.mjs "https://${{ vars.STAGING_HOST }}" --with-session
@@ -111,7 +115,11 @@ jobs:
       - run: npm run build:vercel # writes .vercel/output (UI + bundled function; vectors live in Supabase)
       - run: npm i -g "$VERCEL_CLI"
       - id: deploy
-        run: echo "url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")" >> "$GITHUB_OUTPUT"
+        # Assign first: inside `echo "url=$(...)"` a failed deploy is masked by echo's exit status.
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token="${{ secrets.VERCEL_TOKEN }}")
+          if [ -z "$url" ]; then echo "::error::vercel deploy printed no deployment URL"; exit 1; fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Smoke test (public checks only; the production session secret never leaves Vercel)
         run: node scripts/smoke-deploy.mjs "https://${{ vars.PRODUCTION_HOST }}"
       - name: Roll back on failure

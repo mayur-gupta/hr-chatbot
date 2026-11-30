@@ -268,7 +268,7 @@ New Supabase project: apply [supabase/migrations](supabase/migrations) first (SQ
 | **1. Vectors** | §9 runbook | `npm run smoke` passes with Gemini against Supabase |
 | **2. Local check** | `npm run server` with the Gemini settings, sign in, ask 10 questions | Answers cited, first token in a few seconds |
 | **3. Platform** | Vercel env vars per §8, Deployment Protection on previews, then one manual `npm run build:vercel && vercel deploy --prebuilt` | Deployment works, sign-in works |
-| **4. Pipeline** | Repo secrets, variables, environments and branch protection (§7.2). Open a test PR | Preview + smoke + comment. Merge deploys to production and smoke passes |
+| **4. Pipeline** | Repo secrets, variables, environments and branch protection (§7.2). Open a test PR. **Done 2026-11-30:** all seven repo variables (`SMOKE_EMAIL=smoke@example.com`: the repo is public, so CI logs are too) and the `VERCEL_ORG_ID` / `VERCEL_PROJECT_ID` secrets. Still to do: the other five secrets, environments, branch protection | Preview + smoke + comment. Merge deploys to production and smoke passes |
 | **5. Live** | Share with the allowlisted users | §12 met |
 
 ---
